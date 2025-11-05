@@ -53,14 +53,10 @@ class MyApp extends StatelessWidget {
   }
 }
 
-
-
-
 class SimpleNotePage extends StatefulWidget {
   const SimpleNotePage({super.key});
-
   @override
-  _SimpleNotePageState createState() => _SimpleNotePageState();
+  State<SimpleNotePage> createState() => _SimpleNotePageState();
 }
 
 class _SimpleNotePageState extends State<SimpleNotePage> {
