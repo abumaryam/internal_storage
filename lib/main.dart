@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'task_model.dart'; // Impor model
 
-void main() {
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+  
+  // Registrasi Adapter
+  // Pastikan nama Adapter (TaskAdapter) sesuai dengan yang di-generate
+  Hive.registerAdapter(TaskAdapter()); 
+  
+  // Buka Box
+  await Hive.openBox<Task>('tasks'); // Box untuk menyimpan Task
+
   runApp(const MyApp());
 }
+
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -16,85 +30,126 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const SettingsPage(),
+      home: const TodoListPage(),
     );
   }
 }
 
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+class TodoListPage extends StatefulWidget {
+  const TodoListPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  State<TodoListPage> createState() => _TodoListPageState();
+  
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  bool _isDarkMode = false; // Nilai default di UI
-  bool _isLoading = true; // Status loading untuk mengambil data awal
+class _TodoListPageState extends State<TodoListPage> {
+  final TextEditingController _textController = TextEditingController();
+  
+  // Dapatkan referensi ke box yang sudah dibuka
+  final Box<Task> _taskBox = Hive.box('tasks');
 
-  // Definisikan kunci sebagai konstanta agar tidak salah ketik
-  static const String _kThemeKey = 'isDarkMode';
-
-  @override
-  void initState() {
-    super.initState();
-    // Panggil method _loadPreference saat widget pertama kali dibuat
-    _loadPreference();
+  // 1. CREATE (Tambah Data)
+  void _addTask() {
+    if (_textController.text.isEmpty) return;
+    
+    final newTask = Task(title: _textController.text);
+    _taskBox.add(newTask); // Gunakan .add() untuk auto-key
+    
+    _textController.clear();
+    Navigator.of(context).pop(); // Tutup dialog
   }
 
-  // --- Method untuk MEMBACA data ---
-  Future<void> _loadPreference() async {
-    setState(() {
-      _isLoading = true; // Mulai loading
-    });
-
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      // Baca data. Jika null (belum ada), default ke false
-      _isDarkMode = prefs.getBool(_kThemeKey) ?? false;
-      _isLoading = false; // Selesai loading
-    });
+  // 2. UPDATE (Ubah Status)
+  // Karena kita 'extends HiveObject', kita bisa panggil .save()
+  void _updateTaskStatus(Task task) {
+    task.isDone = !task.isDone;
+    task.save(); // Ajaib! Cukup panggil save() pada objectnya.
   }
 
-  // --- Method untuk MENYIMPAN data ---
-  Future<void> _savePreference(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kThemeKey, value);
+  // 3. DELETE (Hapus Data)
+  // Kita juga bisa panggil .delete()
+  void _deleteTask(Task task) {
+    task.delete(); // Ajaib! Cukup panggil delete() pada objectnya.
+  }
+
+  // Menampilkan dialog untuk menambah Todo
+  void _showForm() {
+    _textController.clear();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Tambah Todo Baru'),
+          content: TextField(
+            controller: _textController,
+            decoration: const InputDecoration(hintText: 'Tulis tugas...'),
+            autofocus: true,
+          ),
+          actions: [
+            TextButton(
+              child: const Text('Batal'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            TextButton(
+              child: Text('Simpan'),
+              onPressed: _addTask,
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan Tema'),
+        title: const Text('Todo List (Hive)'),
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator()) // Tampilkan loading
-          : Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Mode Gelap',
-                    style: TextStyle(fontSize: 18),
-                  ),
-                  Switch(
-                    value: _isDarkMode,
-                    onChanged: (newValue) {
-                      setState(() {
-                        // 1. Update state UI secara instan
-                        _isDarkMode = newValue;
-                      });
+      // 4. READ (Membaca Data & Auto-Update UI)
+      // Gunakan ValueListenableBuilder untuk "mendengarkan" perubahan di Box
+      // UI akan otomatis rebuild saat ada data baru, update, atau delete!
+      body: ValueListenableBuilder(
+        valueListenable: _taskBox.listenable(),
+        builder: (context, Box<Task> box, _) {
+          if (box.values.isEmpty) {
+            return const Center(child: Text('Tidak ada tugas.'));
+          }
 
-                      // 2. Simpan perubahan ke storage (async)
-                      _savePreference(newValue);
-                    },
+          // .values mengembalikan Iterable<Task>
+          List<Task> tasks = box.values.toList().cast<Task>();
+
+          return ListView.builder(
+            itemCount: tasks.length,
+            itemBuilder: (context, index) {
+              final task = tasks[index];
+              return CheckboxListTile(
+                title: Text(
+                  task.title,
+                  style: TextStyle(
+                    decoration: task.isDone
+                        ? TextDecoration.lineThrough
+                        : TextDecoration.none,
                   ),
-                ],
-              ),
-            ),
+                ),
+                value: task.isDone,
+                onChanged: (bool? value) {
+                  _updateTaskStatus(task); // Panggil UPDATE
+                },
+                secondary: IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () => _deleteTask(task), // Panggil DELETE
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        child: Icon(Icons.add),
+        onPressed: _showForm,
+      ),
     );
   }
 }
