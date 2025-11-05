@@ -1,84 +1,130 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const SettingsPage());
+import 'dart:io'; // Untuk File, Directory
+import 'package:path_provider/path_provider.dart'; // Untuk getApplicationDocumentsDirectory
+
+
+class FileStorageService {
+  Future<File> _getLocalFile(String filename) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final path = directory.path;
+    return File('$path/$filename');
+  }
+
+  Future<File> writeData(String data, String filename) async {
+    final file = await _getLocalFile(filename);
+    return file.writeAsString(data, mode: FileMode.write);
+  }
+
+  Future<String> readData(String filename) async {
+    try {
+      final file = await _getLocalFile(filename);
+      if (await file.exists()) {
+        return await file.readAsString();
+      } else {
+        return ''; 
+      }
+    } catch (e) {
+      return '';
+    }
+  }
 }
 
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Learn Storage',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+      ),
+      home: SimpleNotePage(),
+    );
+  }
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  bool _isDarkMode = false; // Nilai default di UI
-  bool _isLoading = true; // Status loading untuk mengambil data awal
 
-  // Definisikan kunci sebagai konstanta agar tidak salah ketik
-  static const String _kThemeKey = 'isDarkMode';
+
+
+class SimpleNotePage extends StatefulWidget {
+  const SimpleNotePage({super.key});
+
+  @override
+  _SimpleNotePageState createState() => _SimpleNotePageState();
+}
+
+class _SimpleNotePageState extends State<SimpleNotePage> {
+  final TextEditingController _textController = TextEditingController();
+  final FileStorageService _storageService = FileStorageService();
+  final String _filename = 'catatan_harian.txt';
+  
+  String _status = 'Belum ada data';
 
   @override
   void initState() {
     super.initState();
-    // Panggil method _loadPreference saat widget pertama kali dibuat
-    _loadPreference();
+    _loadData(); // Langsung load data saat halaman dibuka
   }
 
-  // --- Method untuk MEMBACA data ---
-  Future<void> _loadPreference() async {
+  void _loadData() async {
+    // Baca data dari file
+    final data = await _storageService.readData(_filename);
     setState(() {
-      _isLoading = true; // Mulai loading
-    });
-
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      // Baca data. Jika null (belum ada), default ke false
-      _isDarkMode = prefs.getBool(_kThemeKey) ?? false;
-      _isLoading = false; // Selesai loading
+      _textController.text = data; // Masukkan ke text field
+      _status = data.isEmpty ? 'File kosong, silakan tulis.' : 'Data berhasil dimuat.';
     });
   }
 
-  // --- Method untuk MENYIMPAN data ---
-  Future<void> _savePreference(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kThemeKey, value);
+  void _saveData() async {
+    // Simpan data dari text field ke file
+    await _storageService.writeData(_textController.text, _filename);
+    setState(() {
+      _status = 'Data berhasil disimpan!';
+    });
+    // Tampilkan snackbar
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Catatan disimpan!')),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan Tema'),
+        title: Text('Catatan (File Storage)'),
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator()) // Tampilkan loading
-          : Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Mode Gelap',
-                    style: TextStyle(fontSize: 18),
-                  ),
-                  Switch(
-                    value: _isDarkMode,
-                    onChanged: (newValue) {
-                      setState(() {
-                        // 1. Update state UI secara instan
-                        _isDarkMode = newValue;
-                      });
-
-                      // 2. Simpan perubahan ke storage (async)
-                      _savePreference(newValue);
-                    },
-                  ),
-                ],
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text(_status), // Tampilkan status
+            SizedBox(height: 10),
+            TextField(
+              controller: _textController,
+              maxLines: 10, // Biar bisa nulis banyak
+              decoration: InputDecoration(
+                hintText: 'Tulis catatan Anda di sini...',
+                border: OutlineInputBorder(),
               ),
             ),
+            SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _saveData, // Panggil fungsi simpan
+              child: Text('Simpan Catatan'),
+            )
+          ],
+        ),
+      ),
     );
   }
 }
