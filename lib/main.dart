@@ -14,8 +14,8 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _isDarkMode = false; // Nilai default di UI
-  bool _isLoading = true;   // Status loading untuk mengambil data awal
-  
+  bool _isLoading = true; // Status loading untuk mengambil data awal
+
   // Definisikan kunci sebagai konstanta agar tidak salah ketik
   static const String _kThemeKey = 'isDarkMode';
 
@@ -31,7 +31,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _isLoading = true; // Mulai loading
     });
-    
+
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       // Baca data. Jika null (belum ada), default ke false
@@ -53,7 +53,8 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('Pengaturan Tema'),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator()) // Tampilkan loading
+          ? const Center(
+              child: CircularProgressIndicator()) // Tampilkan loading
           : Padding(
               padding: const EdgeInsets.all(16.0),
               child: Row(
@@ -70,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         // 1. Update state UI secara instan
                         _isDarkMode = newValue;
                       });
-                      
+
                       // 2. Simpan perubahan ke storage (async)
                       _savePreference(newValue);
                     },
@@ -81,5 +82,3 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 }
-
-
