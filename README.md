@@ -1,16 +1,38 @@
-# internal_storage
+# Internal Storage
 
-A new Flutter project.
+Repository ini merupakan contoh penerapan **Internal Storage** pada framework **Flutter**. Repository ini dibuat sebagai bahan pembelajaran pada mata kuliah *Mobile Application Development*. Di dalam proyek ini, Anda dapat mempelajari bagaimana menyimpan dan membaca data secara lokal dengan menggunakan internal storage pada aplikasi mobile berbasis Flutter.
 
-## Getting Started
+## Fitur Utama
+- Menyimpan data username dan password secara aman menggunakan internal storage Flutter yang mencakup:
+  - Shared Preferences
+  - SQL Database
+  - NoSQL 
+  - File Storage
+  - Secure Storage
+- Menampilkan status proses simpan, hapus, dan baca data.
+- Contoh kode mudah dipahami untuk keperluan pembelajaran.
 
-This project is a starting point for a Flutter application.
+## Instalasi
 
-A few resources to get you started if this is your first Flutter project:
+1. **Clone repository ini:**
+   ```
+   git clone https://github.com/abumaryam/internal_storage.git
+   cd internal_storage
+   ```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+2. **Install dependencies:**
+   ```
+   flutter pub get
+   ```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+3. **Jalankan aplikasi di emulator atau perangkat:**
+   ```
+   flutter run
+   ```
+
+Pastikan sudah menginstall [Flutter](https://flutter.dev/docs/get-started/install) dan sudah melakukan setup environment.
+
+## Lisensi
+Repository ini bebas digunakan untuk keperluan pembelajaran.
+
+
